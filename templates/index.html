@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dots and Boxes</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="theme-toggle">
+        <button id="themeToggle" class="btn-theme">
+            <i class="fas fa-moon"></i> Modo Escuro
+        </button>
+    </div>
+
+    <div class="container">
+        <h1><i class="fas fa-gamepad"></i> Dots and Boxes</h1>
+        
+        <div class="menu-card">
+            <h2><i class="fas fa-cog"></i> Configurar Jogo</h2>
+            
+            <form id="gameConfig">
+                <div class="form-group">
+                    <label for="boardSize">
+                        <i class="fas fa-border-all"></i> Tamanho do Tabuleiro:
+                    </label>
+                    <select id="boardSize" name="boardSize" required>
+                        {% for key, size in board_sizes.items() %}
+                        <option value="{{ key }}">{{ size.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="numPlayers">
+                        <i class="fas fa-users"></i> Número de Jogadores:
+                    </label>
+                    <select id="numPlayers" name="numPlayers" required>
+                        <option value="2"><i class="fas fa-user-friends"></i> Dupla (2 jogadores)</option>
+                        <option value="3"><i class="fas fa-user-plus"></i> Trio (3 jogadores)</option>
+                        <option value="4"><i class="fas fa-users"></i> Quarteto (4 jogadores)</option>
+                    </select>
+                </div>
+
+                <div id="playersContainer" class="players-container">
+                    <!-- Players will be added here dynamically -->
+                </div>
+
+                <button type="submit" class="btn-start">
+                    <i class="fas fa-play"></i> Começar Jogo
+                </button>
+            </form>
+        </div>
+
+        <div id="errorMessages" class="error-messages"></div>
+    </div>
+
+    <footer class="footer">
+        <a href="https://github.com/fonseca-felix" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-github"></i>
+            github.com/fonseca-felix
+        </a>
+    </footer>
+
+    <script>
+        // Passar cores do backend para o frontend
+        const availableColors = {{ colors|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

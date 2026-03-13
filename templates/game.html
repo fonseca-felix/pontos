@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dots & Boxes · Jogo Profissional</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        /* Header */
+        .game-header {
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        .logo i {
+            font-size: 2rem;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn-icon {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.75rem 1.25rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-icon:hover {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* Container principal */
+        .game-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            flex: 1;
+        }
+
+        .players-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .player-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .player-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--player-color);
+            transform: translateY(-100%);
+            transition: transform 0.3s;
+        }
+
+        .player-card.active {
+            border-color: var(--player-color);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+
+        .player-card.active::before {
+            transform: translateY(0);
+        }
+
+        .player-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--player-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .player-info {
+            flex: 1;
+        }
+
+        .player-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .player-score {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--player-color);
+            line-height: 1;
+        }
+
+        .turn-indicator {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: var(--bg-secondary);
+            border-radius: 50px;
+            font-size: 1.1rem;
+            display: inline-block;
+            margin-left: auto;
+            margin-right: auto;
+            width: auto;
+            padding: 0.75rem 2rem;
+        }
+
+        /* Tabuleiro */
+        .board-wrapper {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .board {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dots-grid {
+            display: grid;
+            grid-template-columns: repeat({{ board_config.points }}, {{ board_config.cell_size }}px);
+            grid-template-rows: repeat({{ board_config.points }}, {{ board_config.cell_size }}px);
+            gap: 0;
+            position: relative;
+        }
+
+        .dot-cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dot {
+            width: {{ board_config.dot_size }}px;
+            height: {{ board_config.dot_size }}px;
+            background: var(--text-primary);
+            border-radius: 50%;
+            z-index: 10;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Linhas */
+        .lines-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+        }
+
+        .line-horizontal, .line-vertical {
+            position: absolute;
+            cursor: pointer;
+        }
+
+        .line-horizontal {
+            width: {{ board_config.cell_size }}px;
+            height: 12px;
+            transform: translateY(-6px);
+        }
+
+        .line-vertical {
+            width: 12px;
+            height: {{ board_config.cell_size }}px;
+            transform: translateX(-6px);
+        }
+
+        .line-stroke {
+            position: absolute;
+            background: transparent;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .line-horizontal .line-stroke {
+            width: {{ board_config.cell_size - 16 }}px;
+            height: 4px;
+            top: 4px;
+            left: 8px;
+        }
+
+        .line-vertical .line-stroke {
+            width: 4px;
+            height: {{ board_config.cell_size - 16 }}px;
+            top: 8px;
+            left: 4px;
+        }
+
+        .line-horizontal.available .line-stroke,
+        .line-vertical.available .line-stroke {
+            background: var(--border-color);
+            opacity: 0.3;
+        }
+
+        .line-horizontal.available:hover .line-stroke,
+        .line-vertical.available:hover .line-stroke {
+            background: var(--accent-color);
+            opacity: 0.6;
+            transform: scale(1.1);
+        }
+
+        .line-horizontal.drawn .line-stroke,
+        .line-vertical.drawn .line-stroke {
+            background: currentColor;
+            box-shadow: 0 2px 8px currentColor;
+            animation: drawLine 0.2s ease-out;
+        }
+
+        @keyframes drawLine {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Caixas */
+        .boxes-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .box {
+            position: absolute;
+            width: {{ board_config.cell_size - 16 }}px;
+            height: {{ board_config.cell_size - 16 }}px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: {{ board_config.cell_size // 3 }}px;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            animation: fillBox 0.3s ease-out;
+        }
+
+        @keyframes fillBox {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Placar */
+        .scoreboard {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .scoreboard-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .scoreboard-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.2rem;
+            color: var(--accent-color);
+        }
+
+        .scores-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .score-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .score-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--player-color);
+        }
+
+        /* Botões de ação */
+        .game-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.75rem 2rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+            transform: translateY(-2px);
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            padding: 1.5rem;
+            text-align: center;
+            margin-top: auto;
+        }
+
+        .footer a {
+            color: var(--text-primary);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+
+        .footer a:hover {
+            opacity: 1;
+        }
+
+        /* Mensagem de jogada extra */
+        .extra-turn-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--accent-color);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-size: 1.25rem;
+            font-weight: 500;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideDown 2s ease-in-out;
+        }
+
+        @keyframes slideDown {
+            0% { opacity: 0; transform: translate(-50%, -100%); }
+            15% { opacity: 1; transform: translate(-50%, -50%); }
+            85% { opacity: 1; transform: translate(-50%, -50%); }
+            100% { opacity: 0; transform: translate(-50%, 0); }
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .game-header {
+                padding: 1rem;
+            }
+            
+            .game-container {
+                padding: 1rem;
+            }
+            
+            .players-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .board-wrapper {
+                padding: 1rem;
+            }
+            
+            .dots-grid {
+                grid-template-columns: repeat({{ board_config.points }}, 50px);
+                grid-template-rows: repeat({{ board_config.points }}, 50px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="game-header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-th"></i>
+                <span>Dots & Boxes</span>
+            </div>
+            <div class="header-controls">
+                <button class="btn-icon" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                    <span>Modo Escuro</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Container principal -->
+    <div class="game-container">
+        <!-- Cards dos jogadores -->
+        <div class="players-grid" id="playersInfo">
+            {% for player in players %}
+            <div class="player-card {% if loop.index0 == current_player %}active{% endif %}" 
+                 id="player-card-{{ loop.index0 }}"
+                 style="--player-color: {{ player.color }};">
+                <div class="player-avatar" style="background: {{ player.color }};">
+                    {{ player.name[0]|upper }}
+                </div>
+                <div class="player-info">
+                    <div class="player-name">{{ player.name }}</div>
+                    <div class="player-score" id="score-{{ loop.index0 }}">{{ scores[loop.index0] }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Indicador de turno -->
+        <div class="turn-indicator" id="currentTurn">
+            <i class="fas fa-clock"></i>
+            Vez de: <strong style="color: {{ players[current_player].color }};">{{ players[current_player].name }}</strong>
+        </div>
+
+        <!-- Tabuleiro -->
+        <div class="board-wrapper">
+            <div class="board" id="gameBoard">
+                <div class="dots-grid" id="dotsGrid">
+                    {% for row in range(board_config.points) %}
+                        {% for col in range(board_config.points) %}
+                            <div class="dot-cell">
+                                <div class="dot"></div>
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+                <div class="lines-layer" id="linesLayer"></div>
+                <div class="boxes-layer" id="boxesLayer"></div>
+            </div>
+        </div>
+
+        <!-- Placar -->
+        <div class="scoreboard">
+            <div class="scoreboard-header">
+                <h3><i class="fas fa-trophy"></i> Placar Final</h3>
+            </div>
+            <div class="scores-list" id="finalScores">
+                {% for player in players %}
+                <div class="score-item" style="--player-color: {{ player.color }};">
+                    <span>{{ player.name }}</span>
+                    <span class="score-value" id="final-score-{{ loop.index0 }}">{{ scores[loop.index0] }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Ações do jogo -->
+        <div class="game-actions">
+            <button class="btn-primary" onclick="restartGame()">
+                <i class="fas fa-redo-alt"></i>
+                Reiniciar Jogo
+            </button>
+            <a href="/" class="btn-secondary">
+                <i class="fas fa-arrow-left"></i>
+                Voltar ao Menu
+            </a>
+        </div>
+
+        <!-- Mensagem de vitória -->
+        <div id="winnerMessage" class="extra-turn-message" style="display: none;"></div>
+    </div>
+
+    <footer class="footer">
+        <a href="https://github.com/fonseca-felix" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-github"></i>
+            github.com/fonseca-felix
+        </a>
+    </footer>
+
+    <script>
+        const players = {{ players|tojson }};
+        const boardSize = {{ board_config.points }};
+        const boardConfig = {{ board_config|tojson }};
+        const initialScores = {{ scores|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='game.js') }}"></script>
+</body>
+</html>
